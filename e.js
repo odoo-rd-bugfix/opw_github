@@ -23,7 +23,7 @@ const addOPWCopyButton = () => {
     el_copy.classList.add('opw-copy');
     el.parentElement.appendChild(el_copy);
     el_copy.onclick = () => {
-      navigator.clipboard.writeText(document.querySelectorAll('a[class^="PullRequestBranchName-module__truncateBranch"]')[1].getAttribute('href').split('/').slice(-1)[0]);
+      navigator.clipboard.writeText(document.querySelectorAll('a[data-component="BranchName"]')[1].getAttribute('href').split('/').slice(-1)[0]);
       svg.style.color = 'blue';
     }
   });
