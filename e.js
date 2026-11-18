@@ -8,11 +8,6 @@
 const insertAfter = (new_node, ref_node) => {
   ref_node.parentNode.insertBefore(new_node, ref_node.nextSibling);
 }
-window.navigation.addEventListener('navigate', (event) => {
-    if (event.destination.url.match(/github\.com\/odoo(-dev)?/)) {
-        setTimeout(opwHandle, 1400);
-    }
-});
 const addOPWCopyButton = () => {
   if (document.querySelector('.opw-copy')) return;
 
@@ -42,14 +37,18 @@ const addOPWLinks = () => {
         return;
     }
     const oval = node.nodeValue;
-    if (!/opw|task/i.test(oval)) {
+    if (!/opw|task|runbot/i.test(oval)) {
       return;
     }
     let done_offset = 0;
-    oval.replace(/\b((?:opw|task)(?: id)?[: #-] ?)(\d{5,})\b/gi, function(match, prefix, num, offset) {
+    oval.replace(/\b((?:opw|task|runbot)(?: id)?[: #-] ?)(\d{5,})\b/gi, function(match, prefix, num, offset) {
       const link = document.createElement("a");
       num = prefix[0].toLowerCase() == 'o' && num < 1E6 ? 1E6 + +num : num;
-      link.setAttribute("href", "https://www.odoo.com/web#id=" + num + "&view_type=form&model=project.task");
+      if (prefix[0].toLowerCase() == 'r') {
+        link.setAttribute("href", "https://runbot.odoo.com/odoo/runbot.build.error/" + num);
+      } else {
+        link.setAttribute("href", "https://www.odoo.com/web#id=" + num + "&view_type=form&model=project.task");
+      }
       link.appendChild(document.createTextNode(num));
       node.nodeValue = oval.slice(done_offset, offset + prefix.length);
       done_offset = offset + match.length;
@@ -59,17 +58,19 @@ const addOPWLinks = () => {
     });
   }
 
-  document.querySelectorAll(".comment-body:not([data-opw-handled]),.commit-desc:not([data-opw-handled]),span[class^='Text__StyledText-sc'].text-mono").forEach(n => {
+  document.querySelectorAll(".comment-body:not([data-opw-handled]),.commit-desc:not([data-opw-handled]),span[data-component='Text'].text-mono:not([data-opw-handled])").forEach(n => {
     n.setAttribute('data-opw-handled', 1);
     treat(n)
   })
 }
 
+let commitClickedPath = null;
 const addCommitDirectClick = () => {
-  if (document.querySelector('a.TabNav-item.selected[href$="/commits"]')) {
-    let commits = document.querySelectorAll('[data-testid="commit-row-item"]');
-    if (commits.length === 1) {
-        commits[0].querySelector('a').click();
+  if (location.pathname.endsWith('/commits') && commitClickedPath !== location.pathname) {
+    const commits = document.querySelectorAll('a[href*="/pull/"][href*="/changes/"]');
+    if (commits.length && new Set([...commits].map(a => a.pathname)).size === 1) {
+      commitClickedPath = location.pathname;
+      commits[0].click();
     }
   }
 }
@@ -81,4 +82,9 @@ function opwHandle () {
   //direct click on commit tab if only one commit
   addCommitDirectClick();
 }
-window.addEventListener('turbo:load', opwHandle);
+let opwTimer = null;
+new MutationObserver(() => {
+  if (!/^\/(odoo|odoo-dev)\//.test(location.pathname)) return;
+  clearTimeout(opwTimer);
+  opwTimer = setTimeout(opwHandle, 300);
+}).observe(document.documentElement, {childList: true, subtree: true});
