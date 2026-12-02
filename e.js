@@ -57,8 +57,10 @@ const addOPWLinks = () => {
       insertAfter(node, link);
     });
   }
-
-  document.querySelectorAll(".comment-body:not([data-opw-handled]),.commit-desc:not([data-opw-handled]),span[data-component='Text'].text-mono:not([data-opw-handled])").forEach(n => {
+  document.querySelectorAll([
+      ".markdown-body", ".comment-body", ".commit-desc",
+      "span[data-component='Text'].text-mono:not([data-opw-handled])",
+  ].join(":not([data-opw-handled]),")).forEach(n => {
     n.setAttribute('data-opw-handled', 1);
     treat(n)
   })
